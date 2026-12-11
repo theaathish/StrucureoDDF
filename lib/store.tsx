@@ -2,7 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
-import { db } from "./firebase";
+import { auth, db } from "./firebase";
+import { isAdminEmail } from "./admin-config";
 import type {
   ActivityLog,
   Client,
@@ -269,43 +270,87 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       // ignore
     }
 
+    let handledInitialSnapshot = false;
     const colRef = collection(db, FIRESTORE_COLLECTION);
     const unsubscribe = onSnapshot(
       colRef,
       (snapshot) => {
+        const isFirstSnap = !handledInitialSnapshot;
+        handledInitialSnapshot = true;
+        const isAdmin = isAdminEmail(auth.currentUser?.email);
+
         if (snapshot.empty) {
-          // First-time migration: push existing localStorage data up to Firestore
-          const seedState = localParsed
-            ? mergeAdminState(INITIAL_STATE, localParsed)
-            : INITIAL_STATE;
-          firestoreReadyRef.current = true;
-          for (const key of STATE_KEYS) {
-            const cleanValue = JSON.parse(JSON.stringify(seedState[key]));
-            const json = JSON.stringify(cleanValue);
-            lastSyncedJsonRef.current[key] = json;
-            setDoc(doc(db, FIRESTORE_COLLECTION, key), {
-              data: cleanValue,
-              updatedAt: Date.now(),
-            }).catch(() => {
-              // ignore write error (e.g. rules)
-            });
+          // Only an authenticated Admin should seed Firestore on first-time migration.
+          if (isAdmin) {
+            const seedState = localParsed
+              ? mergeAdminState(INITIAL_STATE, localParsed)
+              : INITIAL_STATE;
+            firestoreReadyRef.current = true;
+            for (const key of STATE_KEYS) {
+              const cleanValue = JSON.parse(JSON.stringify(seedState[key]));
+              const json = JSON.stringify(cleanValue);
+              lastSyncedJsonRef.current[key] = json;
+              setDoc(doc(db, FIRESTORE_COLLECTION, key), {
+                data: cleanValue,
+                updatedAt: Date.now(),
+              }).catch(() => {
+                // ignore write error
+              });
+            }
           }
           setHydrated(true);
           return;
         }
 
         const remotePartial: Partial<AdminState> = {};
+        const keysToPushFromLocal: (keyof AdminState)[] = [];
+
         snapshot.forEach((docSnap) => {
           const key = docSnap.id as keyof AdminState;
           if (!STATE_KEYS.includes(key)) return;
           const payload = docSnap.data();
           if (payload && "data" in payload) {
-            (remotePartial as Record<string, unknown>)[key] = payload.data;
-            lastSyncedJsonRef.current[key] = JSON.stringify(payload.data);
+            const remoteVal = payload.data;
+            const localVal = localParsed?.[key];
+            // If Firestore has an empty array (e.g. from an earlier empty seed)
+            // while the Admin's browser has real local data, preserve and upload local data.
+            const remoteIsEmptyArr = Array.isArray(remoteVal) && remoteVal.length === 0;
+            const localHasItems = Array.isArray(localVal) && localVal.length > 0;
+            const remoteIsDefaultDevs =
+              key === "developers" && Array.isArray(remoteVal) && remoteVal.length <= 1;
+            const localHasMoreDevs =
+              key === "developers" && Array.isArray(localVal) && localVal.length > 1;
+            if (
+              isFirstSnap &&
+              isAdmin &&
+              ((remoteIsEmptyArr && localHasItems) || (remoteIsDefaultDevs && localHasMoreDevs))
+            ) {
+              (remotePartial as Record<string, unknown>)[key] = localVal;
+              keysToPushFromLocal.push(key);
+            } else {
+              (remotePartial as Record<string, unknown>)[key] = remoteVal;
+              lastSyncedJsonRef.current[key] = JSON.stringify(remoteVal);
+            }
           }
         });
 
         firestoreReadyRef.current = true;
+
+        if (isAdmin && keysToPushFromLocal.length > 0) {
+          for (const key of keysToPushFromLocal) {
+            const cleanValue = JSON.parse(
+              JSON.stringify((remotePartial as Record<string, unknown>)[key])
+            );
+            lastSyncedJsonRef.current[key] = JSON.stringify(cleanValue);
+            setDoc(doc(db, FIRESTORE_COLLECTION, key), {
+              data: cleanValue,
+              updatedAt: Date.now(),
+            }).catch(() => {
+              // ignore write error
+            });
+          }
+        }
+
         setState((prev) => {
           const merged = mergeAdminState(prev, remotePartial);
           try {
