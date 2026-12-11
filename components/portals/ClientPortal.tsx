@@ -22,6 +22,7 @@ import {
   StatusPill,
   inputClass,
 } from "@/components/admin/ApplePrimitives";
+import { CompiledDocument } from "@/components/admin/RequirementStudio";
 import {
   Activity,
   ArrowLeft,
@@ -889,9 +890,16 @@ export function ClientPortal({
                                 ))}
                             </div>
                           ) : (
-                            <p className="text-[13.5px] text-[#1d1d1f] whitespace-pre-wrap leading-relaxed">
-                              {req.content}
-                            </p>
+                            <div className="mt-1">
+                              <CompiledDocument
+                                title={req.title}
+                                content={req.content}
+                                projectName={selectedProject.name}
+                                clientCompany={client.company}
+                                version={req.version}
+                                updatedAt={req.updatedAt}
+                              />
+                            </div>
                           )}
 
                           <div className="mt-3 pt-3 border-t border-[#f0f0f5] flex flex-wrap items-center justify-between gap-2">

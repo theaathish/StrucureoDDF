@@ -150,7 +150,7 @@ function CodeBlockPreview({ lang, code }: { lang: string; code: string }) {
 
 const CHECKLIST_RE = /^\s*[-*]\s+\[([ xX]?)\](?:\s+(.*))?$/;
 
-function CompiledDocument({
+export function CompiledDocument({
   title,
   content,
   projectName,

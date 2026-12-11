@@ -219,6 +219,20 @@ const STATE_KEYS: (keyof AdminState)[] = [
 
 const FIRESTORE_COLLECTION = "strucureo_os_state";
 
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => stableStringify(v)).join(",")}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj)
+    .filter((k) => obj[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`).join(",")}}`;
+}
+
 function mergeAdminState(prev: AdminState, parsed: Partial<AdminState>): AdminState {
   const loadedAccounts =
     parsed.financeAccounts && parsed.financeAccounts.length > 0
@@ -255,6 +269,8 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
   const [hydrated, setHydrated] = useState(false);
   const lastSyncedJsonRef = useRef<Partial<Record<keyof AdminState, string>>>({});
   const firestoreReadyRef = useRef(false);
+  const skipNextSyncRef = useRef(true);
+  const writeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let localParsed: Partial<AdminState> | null = null;
@@ -262,6 +278,7 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         localParsed = JSON.parse(raw) as Partial<AdminState>;
+        skipNextSyncRef.current = true;
         // Hydrate cached local state immediately for snappy startup.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setState((prev) => mergeAdminState(prev, localParsed!));
@@ -281,15 +298,12 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
 
         if (snapshot.empty) {
           // Only an authenticated Admin should seed Firestore on first-time migration.
-          if (isAdmin) {
-            const seedState = localParsed
-              ? mergeAdminState(INITIAL_STATE, localParsed)
-              : INITIAL_STATE;
+          if (isAdmin && localParsed) {
+            const seedState = mergeAdminState(INITIAL_STATE, localParsed);
             firestoreReadyRef.current = true;
             for (const key of STATE_KEYS) {
               const cleanValue = JSON.parse(JSON.stringify(seedState[key]));
-              const json = JSON.stringify(cleanValue);
-              lastSyncedJsonRef.current[key] = json;
+              lastSyncedJsonRef.current[key] = stableStringify(cleanValue);
               setDoc(doc(db, FIRESTORE_COLLECTION, key), {
                 data: cleanValue,
                 updatedAt: Date.now(),
@@ -312,8 +326,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
           if (payload && "data" in payload) {
             const remoteVal = payload.data;
             const localVal = localParsed?.[key];
-            // If Firestore has an empty array (e.g. from an earlier empty seed)
-            // while the Admin's browser has real local data, preserve and upload local data.
             const remoteIsEmptyArr = Array.isArray(remoteVal) && remoteVal.length === 0;
             const localHasItems = Array.isArray(localVal) && localVal.length > 0;
             const remoteIsDefaultDevs =
@@ -329,19 +341,32 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
               keysToPushFromLocal.push(key);
             } else {
               (remotePartial as Record<string, unknown>)[key] = remoteVal;
-              lastSyncedJsonRef.current[key] = JSON.stringify(remoteVal);
             }
           }
         });
 
         firestoreReadyRef.current = true;
+        skipNextSyncRef.current = true;
+
+        setState((prev) => {
+          const merged = mergeAdminState(prev, remotePartial);
+          for (const key of STATE_KEYS) {
+            lastSyncedJsonRef.current[key] = stableStringify(merged[key]);
+          }
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // ignore
+          }
+          return merged;
+        });
 
         if (isAdmin && keysToPushFromLocal.length > 0) {
           for (const key of keysToPushFromLocal) {
             const cleanValue = JSON.parse(
               JSON.stringify((remotePartial as Record<string, unknown>)[key])
             );
-            lastSyncedJsonRef.current[key] = JSON.stringify(cleanValue);
+            lastSyncedJsonRef.current[key] = stableStringify(cleanValue);
             setDoc(doc(db, FIRESTORE_COLLECTION, key), {
               data: cleanValue,
               updatedAt: Date.now(),
@@ -351,25 +376,19 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
           }
         }
 
-        setState((prev) => {
-          const merged = mergeAdminState(prev, remotePartial);
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-          } catch {
-            // ignore
-          }
-          return merged;
-        });
         setHydrated(true);
       },
       () => {
-        // Fallback to localStorage if Firestore is unreachable or rules block read
+        // Fallback to localStorage if Firestore is unreachable or quota exceeded
         firestoreReadyRef.current = false;
         setHydrated(true);
       }
     );
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+      if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -379,20 +398,27 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     } catch {
       // ignore
     }
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false;
+      return;
+    }
     if (!firestoreReadyRef.current) return;
 
-    for (const key of STATE_KEYS) {
-      const cleanValue = JSON.parse(JSON.stringify(state[key]));
-      const json = JSON.stringify(cleanValue);
-      if (lastSyncedJsonRef.current[key] === json) continue;
-      lastSyncedJsonRef.current[key] = json;
-      setDoc(doc(db, FIRESTORE_COLLECTION, key), {
-        data: cleanValue,
-        updatedAt: Date.now(),
-      }).catch(() => {
-        // ignore write errors
-      });
-    }
+    if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
+    writeTimerRef.current = setTimeout(() => {
+      for (const key of STATE_KEYS) {
+        const cleanValue = JSON.parse(JSON.stringify(state[key]));
+        const json = stableStringify(cleanValue);
+        if (lastSyncedJsonRef.current[key] === json) continue;
+        lastSyncedJsonRef.current[key] = json;
+        setDoc(doc(db, FIRESTORE_COLLECTION, key), {
+          data: cleanValue,
+          updatedAt: Date.now(),
+        }).catch(() => {
+          // ignore write errors
+        });
+      }
+    }, 800);
   }, [state, hydrated]);
 
   const todayIso = () => new Date().toISOString().slice(0, 10);
