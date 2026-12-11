@@ -1,8 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
-import { auth, db } from "./firebase";
+import { onValue, ref, set } from "firebase/database";
+import { auth, rtdb } from "./firebase";
 import { isAdminEmail } from "./admin-config";
 import type {
   ActivityLog,
@@ -217,7 +217,22 @@ const STATE_KEYS: (keyof AdminState)[] = [
   "logs",
 ];
 
-const FIRESTORE_COLLECTION = "strucureo_os_state";
+const RTDB_ROOT = "strucureo_os_state";
+
+function normalizeSlice<K extends keyof AdminState>(key: K, raw: unknown): AdminState[K] {
+  const defaultVal = INITIAL_STATE[key];
+  if (Array.isArray(defaultVal)) {
+    if (Array.isArray(raw)) return raw as AdminState[K];
+    if (raw && typeof raw === "object") {
+      return Object.values(raw as Record<string, unknown>) as AdminState[K];
+    }
+    return defaultVal;
+  }
+  if (raw && typeof raw === "object") {
+    return raw as AdminState[K];
+  }
+  return defaultVal;
+}
 
 function stableStringify(value: unknown): string {
   if (value === null || typeof value !== "object") {
@@ -288,29 +303,31 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     }
 
     let handledInitialSnapshot = false;
-    const colRef = collection(db, FIRESTORE_COLLECTION);
-    const unsubscribe = onSnapshot(
-      colRef,
+    const rootRef = ref(rtdb, RTDB_ROOT);
+    const unsubscribe = onValue(
+      rootRef,
       (snapshot) => {
         const isFirstSnap = !handledInitialSnapshot;
         handledInitialSnapshot = true;
         const isAdmin = isAdminEmail(auth.currentUser?.email);
+        const val = snapshot.val() as Partial<Record<keyof AdminState, unknown>> | null;
 
-        if (snapshot.empty) {
-          // Only an authenticated Admin should seed Firestore on first-time migration.
-          if (isAdmin && localParsed) {
-            const seedState = mergeAdminState(INITIAL_STATE, localParsed);
+        if (!val) {
+          // Only an authenticated Admin should seed RTDB on first-time migration.
+          if (isAdmin) {
+            const seedState = localParsed
+              ? mergeAdminState(INITIAL_STATE, localParsed)
+              : INITIAL_STATE;
             firestoreReadyRef.current = true;
+            const cleanPayload: Record<string, unknown> = {};
             for (const key of STATE_KEYS) {
               const cleanValue = JSON.parse(JSON.stringify(seedState[key]));
               lastSyncedJsonRef.current[key] = stableStringify(cleanValue);
-              setDoc(doc(db, FIRESTORE_COLLECTION, key), {
-                data: cleanValue,
-                updatedAt: Date.now(),
-              }).catch(() => {
-                // ignore write error
-              });
+              cleanPayload[key] = cleanValue;
             }
+            set(rootRef, cleanPayload).catch(() => {
+              // ignore write error
+            });
           }
           setHydrated(true);
           return;
@@ -319,31 +336,27 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
         const remotePartial: Partial<AdminState> = {};
         const keysToPushFromLocal: (keyof AdminState)[] = [];
 
-        snapshot.forEach((docSnap) => {
-          const key = docSnap.id as keyof AdminState;
-          if (!STATE_KEYS.includes(key)) return;
-          const payload = docSnap.data();
-          if (payload && "data" in payload) {
-            const remoteVal = payload.data;
-            const localVal = localParsed?.[key];
-            const remoteIsEmptyArr = Array.isArray(remoteVal) && remoteVal.length === 0;
-            const localHasItems = Array.isArray(localVal) && localVal.length > 0;
-            const remoteIsDefaultDevs =
-              key === "developers" && Array.isArray(remoteVal) && remoteVal.length <= 1;
-            const localHasMoreDevs =
-              key === "developers" && Array.isArray(localVal) && localVal.length > 1;
-            if (
-              isFirstSnap &&
-              isAdmin &&
-              ((remoteIsEmptyArr && localHasItems) || (remoteIsDefaultDevs && localHasMoreDevs))
-            ) {
-              (remotePartial as Record<string, unknown>)[key] = localVal;
-              keysToPushFromLocal.push(key);
-            } else {
-              (remotePartial as Record<string, unknown>)[key] = remoteVal;
-            }
+        for (const key of STATE_KEYS) {
+          const remoteVal = normalizeSlice(key, val[key]);
+          const localVal = localParsed?.[key];
+          const remoteIsEmptyArr = Array.isArray(remoteVal) && remoteVal.length === 0;
+          const localHasItems = Array.isArray(localVal) && localVal.length > 0;
+          const remoteIsDefaultDevs =
+            key === "developers" && Array.isArray(remoteVal) && remoteVal.length <= 1;
+          const localHasMoreDevs =
+            key === "developers" && Array.isArray(localVal) && localVal.length > 1;
+
+          if (
+            isFirstSnap &&
+            isAdmin &&
+            ((remoteIsEmptyArr && localHasItems) || (remoteIsDefaultDevs && localHasMoreDevs))
+          ) {
+            (remotePartial as Record<string, unknown>)[key] = localVal;
+            keysToPushFromLocal.push(key);
+          } else {
+            (remotePartial as Record<string, unknown>)[key] = remoteVal;
           }
-        });
+        }
 
         firestoreReadyRef.current = true;
         skipNextSyncRef.current = true;
@@ -367,10 +380,7 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
               JSON.stringify((remotePartial as Record<string, unknown>)[key])
             );
             lastSyncedJsonRef.current[key] = stableStringify(cleanValue);
-            setDoc(doc(db, FIRESTORE_COLLECTION, key), {
-              data: cleanValue,
-              updatedAt: Date.now(),
-            }).catch(() => {
+            set(ref(rtdb, `${RTDB_ROOT}/${key}`), cleanValue).catch(() => {
               // ignore write error
             });
           }
@@ -379,7 +389,7 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
         setHydrated(true);
       },
       () => {
-        // Fallback to localStorage if Firestore is unreachable or quota exceeded
+        // Fallback to localStorage if RTDB is unreachable
         firestoreReadyRef.current = false;
         setHydrated(true);
       }
@@ -411,14 +421,11 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
         const json = stableStringify(cleanValue);
         if (lastSyncedJsonRef.current[key] === json) continue;
         lastSyncedJsonRef.current[key] = json;
-        setDoc(doc(db, FIRESTORE_COLLECTION, key), {
-          data: cleanValue,
-          updatedAt: Date.now(),
-        }).catch(() => {
+        set(ref(rtdb, `${RTDB_ROOT}/${key}`), cleanValue).catch(() => {
           // ignore write errors
         });
       }
-    }, 800);
+    }, 600);
   }, [state, hydrated]);
 
   const todayIso = () => new Date().toISOString().slice(0, 10);

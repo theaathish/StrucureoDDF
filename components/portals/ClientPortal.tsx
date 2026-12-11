@@ -183,8 +183,11 @@ export function ClientPortal({
   );
 
   const clientInvoices = useMemo(
-    () => invoices.filter((i) => i.clientId === client.id),
-    [invoices, client.id]
+    () =>
+      invoices.filter(
+        (i) => i.clientId === client.id || clientProjectIds.has(i.projectId)
+      ),
+    [invoices, client.id, clientProjectIds]
   );
 
   const openInvoices = useMemo(
