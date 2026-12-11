@@ -701,7 +701,7 @@ export function ClientProjectWorkspace() {
             }}
             className="space-y-3.5"
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 required
                 className={inputClass}
@@ -727,7 +727,7 @@ export function ClientProjectWorkspace() {
               value={invForm.description}
               onChange={(e) => setInvForm((f) => ({ ...f, description: e.target.value }))}
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select
                 className={inputClass}
                 value={invForm.billingType}

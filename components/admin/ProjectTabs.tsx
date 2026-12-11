@@ -296,7 +296,7 @@ export function SprintTab({ project }: { project: Project }) {
                 ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               className={inputClass}
               placeholder="Sprint (e.g. Sprint 1)"
@@ -319,7 +319,7 @@ export function SprintTab({ project }: { project: Project }) {
               <option value="Change Request">Change Request</option>
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <select
               className={inputClass}
               value={form.priority}

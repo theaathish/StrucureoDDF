@@ -316,28 +316,33 @@ export function DeveloperPortal({
         signingOut={signingOut}
       />
 
-      <main className="flex-1 w-full max-w-[1140px] mx-auto px-5 py-9 sm:py-11">
-        <div className="grid grid-cols-1 md:grid-cols-[235px_1fr] gap-9 md:gap-11 items-start">
+      <main className="flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-5 py-5 sm:py-9 md:py-11">
+        <div className="grid grid-cols-1 md:grid-cols-[235px_1fr] gap-6 md:gap-11 items-start">
           {/* Sidebar */}
-          <aside className="flex flex-col md:sticky md:top-[76px]">
-            <div className="flex items-center md:flex-col md:items-start gap-4 md:gap-0">
+          <aside className="min-w-0 w-full flex flex-col md:sticky md:top-[76px]">
+            <div className="flex items-center md:flex-col md:items-start gap-3.5 md:gap-0">
               {user.photoURL ? (
                 <img
                   src={user.photoURL}
                   alt={developer.name}
                   referrerPolicy="no-referrer"
-                  className="w-[64px] h-[64px] md:w-[74px] md:h-[74px] rounded-full object-cover border border-[#e8e8ed]"
+                  className="w-[48px] h-[48px] md:w-[74px] md:h-[74px] rounded-full object-cover border border-[#e8e8ed] shrink-0"
                 />
               ) : (
-                <div className="w-[64px] h-[64px] md:w-[74px] md:h-[74px] rounded-full bg-[#f5f5f7] border border-[#e8e8ed] flex items-center justify-center text-[20px] font-semibold text-[#1d1d1f]">
+                <div className="w-[48px] h-[48px] md:w-[74px] md:h-[74px] rounded-full bg-[#f5f5f7] border border-[#e8e8ed] flex items-center justify-center text-[17px] md:text-[20px] font-semibold text-[#1d1d1f] shrink-0">
                   {initials}
                 </div>
               )}
 
-              <div className="md:mt-3.5 min-w-0">
-                <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-[#1d1d1f] truncate">
-                  {developer.name}
-                </h2>
+              <div className="md:mt-3.5 min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[16px] md:text-[18px] font-semibold tracking-[-0.015em] text-[#1d1d1f] truncate">
+                    {developer.name}
+                  </h2>
+                  <span className="md:hidden shrink-0 text-[10px] font-semibold tracking-[0.06em] uppercase px-2 py-0.5 rounded-full bg-[#1a7f37]/10 text-[#1a7f37]">
+                    Developer
+                  </span>
+                </div>
                 <p className="text-[12.5px] text-[#6e6e73] truncate mt-0.5">
                   {user.email}
                 </p>
@@ -347,7 +352,7 @@ export function DeveloperPortal({
               </div>
             </div>
 
-            <div className="mt-6 pt-5 border-t border-[#e8e8ed]">
+            <div className="hidden md:block mt-6 pt-5 border-t border-[#e8e8ed]">
               <p className="text-[11px] font-semibold tracking-[0.08em] text-[#6e6e73] uppercase">
                 STRUCUREO OS
               </p>
@@ -358,7 +363,7 @@ export function DeveloperPortal({
 
             <nav
               aria-label="Developer Portal Navigation"
-              className="mt-3 flex md:flex-col gap-1.5 md:gap-1 overflow-x-auto pb-2 md:pb-0"
+              className="mt-4 md:mt-3 flex md:flex-col gap-1 overflow-x-auto no-scrollbar bg-[#f5f5f7] md:bg-transparent p-1 md:p-0 rounded-[12px] md:rounded-none"
             >
               {NAV_ITEMS.map((item) => {
                 const isActive = item.id === activeNav;
@@ -370,10 +375,10 @@ export function DeveloperPortal({
                       setActiveNav(item.id);
                       if (item.id !== "projects") setSelectedProjectId(null);
                     }}
-                    className={`whitespace-nowrap text-left text-[14.5px] py-1.5 px-3 md:px-0 rounded-lg md:rounded-none transition-colors cursor-pointer ${
+                    className={`whitespace-nowrap shrink-0 text-left text-[13.5px] md:text-[14.5px] py-1.5 px-3 md:px-0 rounded-[9px] md:rounded-none transition-all cursor-pointer ${
                       isActive
-                        ? "text-[#0071e3] font-semibold bg-[#f5f5f7] md:bg-transparent"
-                        : "text-[#1d1d1f] hover:text-[#0071e3] font-normal"
+                        ? "text-[#0071e3] font-semibold bg-white md:bg-transparent shadow-[0_1px_4px_rgba(0,0,0,0.08)] md:shadow-none"
+                        : "text-[#6e6e73] md:text-[#1d1d1f] hover:text-[#0071e3] font-normal"
                     }`}
                   >
                     {item.label}
@@ -383,7 +388,7 @@ export function DeveloperPortal({
             </nav>
 
             {onSwitchPortal && (
-              <div className="mt-5 pt-4 border-t border-[#e8e8ed]">
+              <div className="mt-4 md:mt-5 pt-3 md:pt-4 border-t border-[#e8e8ed]">
                 <button
                   type="button"
                   onClick={onSwitchPortal}
@@ -413,13 +418,13 @@ export function DeveloperPortal({
                   }
                 />
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                   <AppleCard
                     title="Assigned Projects"
                     icon={<FolderKanban className="w-5 h-5" />}
                     onClick={() => setActiveNav("projects")}
                   >
-                    <p className="text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                    <p className="text-[22px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
                       {myProjects.length}
                     </p>
                     <p className="text-[12px] text-[#6e6e73] mt-0.5">
@@ -432,7 +437,7 @@ export function DeveloperPortal({
                     icon={<ListChecks className="w-5 h-5" />}
                     onClick={() => setActiveNav("tasks")}
                   >
-                    <p className="text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                    <p className="text-[22px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
                       {openTasks.length}
                     </p>
                     <p className="text-[12px] text-[#6e6e73] mt-0.5">
@@ -444,7 +449,7 @@ export function DeveloperPortal({
                     title="In Review"
                     icon={<ClipboardList className="w-5 h-5" />}
                   >
-                    <p className="text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                    <p className="text-[22px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
                       {inReviewTasks.length}
                     </p>
                     <p className="text-[12px] text-[#6e6e73] mt-0.5">Awaiting QA / admin</p>
@@ -454,7 +459,7 @@ export function DeveloperPortal({
                     title="Completed"
                     icon={<CheckCircle2 className="w-5 h-5" />}
                   >
-                    <p className="text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+                    <p className="text-[22px] sm:text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
                       {completedTasksCount + developer.completedTasks}
                     </p>
                     <p className="text-[12px] text-[#6e6e73] mt-0.5">
@@ -1334,7 +1339,7 @@ export function DeveloperPortal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[12px] font-medium text-[#6e6e73] mb-1">
                 Type
@@ -1377,7 +1382,7 @@ export function DeveloperPortal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[12px] font-medium text-[#6e6e73] mb-1">
                 Sprint

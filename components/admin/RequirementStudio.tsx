@@ -424,7 +424,7 @@ export function CompiledDocument({
   }, [content, onToggleChecklist]);
 
   return (
-    <div className="strucureo-doc-paper rounded-[14px] border border-[#e5e5ea] shadow-[0_6px_28px_rgba(0,0,0,0.06)] px-7 py-8 sm:px-11 sm:py-10 min-h-[680px] flex flex-col justify-between">
+    <div className="strucureo-doc-paper rounded-[14px] border border-[#e5e5ea] shadow-[0_6px_28px_rgba(0,0,0,0.06)] px-4 py-6 sm:px-11 sm:py-10 min-h-[680px] flex flex-col justify-between">
       <div>
         {/* Strucureo Official Brand Header */}
         <div className="flex items-center justify-between gap-3">
@@ -774,7 +774,7 @@ export function RequirementStudio({
         {/* Row 1: Document Tabs + Mode + Actions */}
         <div className="px-3.5 py-2.5 border-b border-[#f0f0f5] flex flex-wrap items-center justify-between gap-2.5">
           {/* Overleaf-style File Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto">
+          <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 flex-1 no-scrollbar">
             {adminDocs.length === 0 ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#f5f5f7] text-[12.5px] font-medium text-[#1d1d1f]">
                 <FileText className="w-3.5 h-3.5 text-[#0071e3]" />
@@ -969,7 +969,7 @@ export function RequirementStudio({
 
           {/* Live A4 Paper Preview */}
           {mode === "preview" && (
-            <div className="bg-[#f5f5f7] p-4 sm:p-6 overflow-y-auto max-h-[680px]">
+            <div className="bg-[#f5f5f7] p-2.5 sm:p-6 overflow-y-auto max-h-[680px]">
               <div className="max-w-[780px] mx-auto">
                 <CompiledDocument
                   title={currentTitle}

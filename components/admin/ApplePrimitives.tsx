@@ -13,16 +13,16 @@ export function SectionHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div>
-        <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.025em] text-[#1d1d1f]">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+      <div className="min-w-0">
+        <h1 className="text-[24px] sm:text-[32px] font-semibold tracking-[-0.025em] text-[#1d1d1f] leading-tight break-words">
           {title}
         </h1>
-        <p className="mt-1.5 text-[14px] leading-[1.5] text-[#6e6e73] max-w-[640px]">
+        <p className="mt-1.5 text-[13.5px] sm:text-[14px] leading-[1.5] text-[#6e6e73] max-w-[640px]">
           {subtitle}
         </p>
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="shrink-0 flex flex-wrap gap-2">{action}</div>}
     </div>
   );
 }
@@ -43,7 +43,7 @@ export function AppleCard({
   children?: React.ReactNode;
 }) {
   const baseClass =
-    "bg-white rounded-[16px] p-5 border border-[#e8e8ed] shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition-all text-left flex flex-col justify-between";
+    "min-w-0 bg-white rounded-[16px] p-4 sm:p-5 border border-[#e8e8ed] shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition-all text-left flex flex-col justify-between";
   const interactiveClass = onClick
     ? "hover:shadow-[0_6px_22px_rgba(0,0,0,0.08)] hover:border-[#d2d2d7] cursor-pointer group"
     : "";
@@ -180,13 +180,13 @@ export function AppleModal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
         className={`w-full ${
           wide ? "max-w-[680px]" : "max-w-[500px]"
-        } bg-white rounded-[20px] shadow-[0_24px_70px_rgba(0,0,0,0.18)] border border-[#e8e8ed] p-6 my-8 max-h-[88vh] overflow-y-auto`}
+        } bg-white rounded-[20px] shadow-[0_24px_70px_rgba(0,0,0,0.18)] border border-[#e8e8ed] p-5 sm:p-6 my-2 sm:my-8 max-h-[90dvh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -223,13 +223,13 @@ export function SegmentedTabs<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-1.5 p-1 rounded-[12px] bg-[#f5f5f7] w-fit max-w-full">
+    <div className="flex flex-nowrap sm:flex-wrap gap-1.5 p-1 rounded-[12px] bg-[#f5f5f7] w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar">
       {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
           onClick={() => onChange(tab.id)}
-          className={`px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition-all cursor-pointer ${
+          className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-[9px] text-[13px] font-medium transition-all cursor-pointer ${
             active === tab.id
               ? "bg-white text-[#1d1d1f] shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
               : "text-[#6e6e73] hover:text-[#1d1d1f]"
@@ -243,7 +243,7 @@ export function SegmentedTabs<T extends string>({
 }
 
 export const inputClass =
-  "w-full rounded-[10px] border border-[#d2d2d7] bg-white px-3.5 py-2 text-[14px] text-[#1d1d1f] placeholder:text-[#86868b] focus:outline-none focus:border-[#0071e3] focus:ring-2 focus:ring-[#0071e3]/15 transition-all";
+  "w-full rounded-[10px] border border-[#d2d2d7] bg-white px-3.5 py-2 text-[16px] sm:text-[14px] text-[#1d1d1f] placeholder:text-[#86868b] focus:outline-none focus:border-[#0071e3] focus:ring-2 focus:ring-[#0071e3]/15 transition-all";
 
 export function EmptyState({
   icon,
