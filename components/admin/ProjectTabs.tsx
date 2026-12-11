@@ -50,7 +50,7 @@ import {
 // 1. SPRINT TAB (Timeline + Tasks & Tickets)
 // ============================================================================
 export function SprintTab({ project }: { project: Project }) {
-  const { tasks, developers, addTask, updateTask, updateTaskStatus, deleteTask } = useAdminStore();
+  const { tasks, developers, addTask, updateTask, updateTaskStatus, deleteTask, updateProject } = useAdminStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
@@ -105,6 +105,11 @@ export function SprintTab({ project }: { project: Project }) {
         title: form.title.trim(),
         projectId: project.id,
         status: "Todo",
+      });
+    }
+    if (form.assigneeId && !project.developerIds.includes(form.assigneeId)) {
+      updateProject(project.id, {
+        developerIds: [...project.developerIds, form.assigneeId],
       });
     }
     setModalOpen(false);
@@ -271,6 +276,26 @@ export function SprintTab({ project }: { project: Project }) {
             value={form.title}
             onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
           />
+          <div>
+            <label className="block text-[12px] font-medium text-[#6e6e73] mb-1">
+              Assign Developer
+            </label>
+            <select
+              className={inputClass}
+              value={form.assigneeId}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, assigneeId: e.target.value }))
+              }
+            >
+              {developers
+                .filter((d) => d.status === "Active" || d.id === form.assigneeId)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({d.role}) — {d.email}
+                  </option>
+                ))}
+            </select>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <input
               className={inputClass}
