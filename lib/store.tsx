@@ -1,6 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
+import { db } from "./firebase";
 import type {
   ActivityLog,
   Client,
@@ -125,6 +127,7 @@ const INITIAL_STATE: AdminState = {
 };
 
 interface AdminContextValue extends AdminState {
+  hydrated: boolean;
   addProject: (project: Omit<Project, "id">) => void;
   updateProject: (id: string, patch: Partial<Project>) => void;
   archiveProject: (id: string) => void;
@@ -195,53 +198,133 @@ interface AdminContextValue extends AdminState {
 
 const AdminContext = createContext<AdminContextValue | null>(null);
 
+const STATE_KEYS: (keyof AdminState)[] = [
+  "projects",
+  "tasks",
+  "approvals",
+  "clients",
+  "developers",
+  "requirements",
+  "secrets",
+  "projectResources",
+  "transactions",
+  "financeAccounts",
+  "financePaymentMethods",
+  "financeCategories",
+  "financeSettings",
+  "invoices",
+  "logs",
+];
+
+const FIRESTORE_COLLECTION = "strucureo_os_state";
+
+function mergeAdminState(prev: AdminState, parsed: Partial<AdminState>): AdminState {
+  const loadedAccounts =
+    parsed.financeAccounts && parsed.financeAccounts.length > 0
+      ? parsed.financeAccounts
+      : prev.financeAccounts;
+  const mergedSettings = {
+    ...prev.financeSettings,
+    ...(parsed.financeSettings ?? {}),
+  };
+  if (!mergedSettings.invoicePaymentDetails) {
+    mergedSettings.invoicePaymentDetails = prev.financeSettings.invoicePaymentDetails;
+  }
+  if (!mergedSettings.defaultBankAccountId && loadedAccounts[0]) {
+    mergedSettings.defaultBankAccountId = loadedAccounts[0].id;
+  }
+  return {
+    ...prev,
+    ...parsed,
+    financeAccounts: loadedAccounts.map((account) => ({
+      ...account,
+      currentBalance:
+        typeof account.currentBalance === "number"
+          ? account.currentBalance
+          : account.openingBalance || 0,
+    })),
+    financePaymentMethods: parsed.financePaymentMethods ?? prev.financePaymentMethods,
+    financeCategories: parsed.financeCategories ?? prev.financeCategories,
+    financeSettings: mergedSettings,
+  };
+}
+
 export function AdminStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AdminState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const lastSyncedJsonRef = useRef<Partial<Record<keyof AdminState, string>>>({});
+  const firestoreReadyRef = useRef(false);
 
   useEffect(() => {
+    let localParsed: Partial<AdminState> | null = null;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as Partial<AdminState>;
-        // Hydrate persisted browser data during provider initialization.
+        localParsed = JSON.parse(raw) as Partial<AdminState>;
+        // Hydrate cached local state immediately for snappy startup.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setState((prev) => {
-          const loadedAccounts =
-            parsed.financeAccounts && parsed.financeAccounts.length > 0
-              ? parsed.financeAccounts
-              : prev.financeAccounts;
-          const mergedSettings = {
-            ...prev.financeSettings,
-            ...(parsed.financeSettings ?? {}),
-          };
-          if (!mergedSettings.invoicePaymentDetails) {
-            mergedSettings.invoicePaymentDetails = prev.financeSettings.invoicePaymentDetails;
-          }
-          if (!mergedSettings.defaultBankAccountId && loadedAccounts[0]) {
-            mergedSettings.defaultBankAccountId = loadedAccounts[0].id;
-          }
-          return {
-            ...prev,
-            ...parsed,
-            financeAccounts: loadedAccounts.map((account) => ({
-              ...account,
-              currentBalance:
-                typeof account.currentBalance === "number"
-                  ? account.currentBalance
-                  : account.openingBalance || 0,
-            })),
-            financePaymentMethods: parsed.financePaymentMethods ?? prev.financePaymentMethods,
-            financeCategories: parsed.financeCategories ?? prev.financeCategories,
-            financeSettings: mergedSettings,
-          };
-        });
+        setState((prev) => mergeAdminState(prev, localParsed!));
       }
     } catch {
       // ignore
-    } finally {
-      setHydrated(true);
     }
+
+    const colRef = collection(db, FIRESTORE_COLLECTION);
+    const unsubscribe = onSnapshot(
+      colRef,
+      (snapshot) => {
+        if (snapshot.empty) {
+          // First-time migration: push existing localStorage data up to Firestore
+          const seedState = localParsed
+            ? mergeAdminState(INITIAL_STATE, localParsed)
+            : INITIAL_STATE;
+          firestoreReadyRef.current = true;
+          for (const key of STATE_KEYS) {
+            const cleanValue = JSON.parse(JSON.stringify(seedState[key]));
+            const json = JSON.stringify(cleanValue);
+            lastSyncedJsonRef.current[key] = json;
+            setDoc(doc(db, FIRESTORE_COLLECTION, key), {
+              data: cleanValue,
+              updatedAt: Date.now(),
+            }).catch(() => {
+              // ignore write error (e.g. rules)
+            });
+          }
+          setHydrated(true);
+          return;
+        }
+
+        const remotePartial: Partial<AdminState> = {};
+        snapshot.forEach((docSnap) => {
+          const key = docSnap.id as keyof AdminState;
+          if (!STATE_KEYS.includes(key)) return;
+          const payload = docSnap.data();
+          if (payload && "data" in payload) {
+            (remotePartial as Record<string, unknown>)[key] = payload.data;
+            lastSyncedJsonRef.current[key] = JSON.stringify(payload.data);
+          }
+        });
+
+        firestoreReadyRef.current = true;
+        setState((prev) => {
+          const merged = mergeAdminState(prev, remotePartial);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // ignore
+          }
+          return merged;
+        });
+        setHydrated(true);
+      },
+      () => {
+        // Fallback to localStorage if Firestore is unreachable or rules block read
+        firestoreReadyRef.current = false;
+        setHydrated(true);
+      }
+    );
+
+    return () => unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -250,6 +333,20 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // ignore
+    }
+    if (!firestoreReadyRef.current) return;
+
+    for (const key of STATE_KEYS) {
+      const cleanValue = JSON.parse(JSON.stringify(state[key]));
+      const json = JSON.stringify(cleanValue);
+      if (lastSyncedJsonRef.current[key] === json) continue;
+      lastSyncedJsonRef.current[key] = json;
+      setDoc(doc(db, FIRESTORE_COLLECTION, key), {
+        data: cleanValue,
+        updatedAt: Date.now(),
+      }).catch(() => {
+        // ignore write errors
+      });
     }
   }, [state, hydrated]);
 
@@ -280,6 +377,7 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
 
   const value: AdminContextValue = {
     ...state,
+    hydrated,
     addProject: (project) =>
       setState((s) => {
         const id = `prj-${Date.now()}`;

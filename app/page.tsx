@@ -14,7 +14,7 @@ import { FooterChrome, TopChrome } from "@/components/TopChrome";
 import { ShieldAlert } from "lucide-react";
 
 function InviteOnlyGate({ user }: { user: User }) {
-  const { developers, clients, runAutoBilling, updateDeveloper, addLog } =
+  const { hydrated, developers, clients, runAutoBilling, updateDeveloper, addLog } =
     useAdminStore();
   const [preferredPortal, setPreferredPortal] = useState<"developer" | "client">(
     "developer"
@@ -47,7 +47,7 @@ function InviteOnlyGate({ user }: { user: User }) {
   }, [isInvitedAdmin]);
 
   useEffect(() => {
-    if (!allowed || recordedSessionRef.current === user.uid) return;
+    if (!hydrated || !allowed || recordedSessionRef.current === user.uid) return;
     recordedSessionRef.current = user.uid;
 
     const stamp = new Date().toLocaleString("en-GB", {
@@ -74,7 +74,15 @@ function InviteOnlyGate({ user }: { user: User }) {
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed, user.uid]);
+  }, [hydrated, allowed, user.uid]);
+
+  if (!hydrated) {
+    return (
+      <div className="min-h-screen w-full bg-white flex items-center justify-center">
+        <AppleSpinner size={30} />
+      </div>
+    );
+  }
 
   if (!allowed) {
     return (
