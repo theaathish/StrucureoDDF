@@ -670,7 +670,21 @@ export function RequirementStudio({
     html, body {
       margin: 0 !important;
       padding: 0 !important;
-      background: #ffffff !important;
+      background-color: #ffffff !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(ellipse 58% 32% at 62% -4%, rgba(192, 186, 218, 0.52) 0%, rgba(192, 186, 218, 0.14) 55%, transparent 80%),
+        radial-gradient(ellipse 46% 30% at 96% 4%, rgba(250, 205, 176, 0.62) 0%, rgba(250, 205, 176, 0.18) 52%, transparent 80%),
+        radial-gradient(ellipse 38% 36% at -4% 48%, rgba(243, 232, 220, 0.58) 0%, rgba(243, 232, 220, 0.14) 55%, transparent 80%);
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }

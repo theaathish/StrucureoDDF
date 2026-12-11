@@ -23,6 +23,7 @@ import {
   inputClass,
 } from "@/components/admin/ApplePrimitives";
 import { CompiledDocument } from "@/components/admin/RequirementStudio";
+import { printStrucureoInvoice } from "@/lib/print-invoice";
 import {
   Activity,
   ArrowLeft,
@@ -1348,9 +1349,20 @@ export function ClientPortal({
                     />
                   )}
                 </div>
-                <SecondaryButton onClick={() => window.print()}>
+                <SecondaryButton
+                  onClick={() =>
+                    printStrucureoInvoice({
+                      invoice: selectedInvoice,
+                      client,
+                      project:
+                        clientProjects.find((p) => p.id === selectedInvoice.projectId) || null,
+                      financeSettings,
+                      statusLabel: st,
+                    })
+                  }
+                >
                   <Printer className="w-3.5 h-3.5" />
-                  Print
+                  Print PDF
                 </SecondaryButton>
               </div>
 
