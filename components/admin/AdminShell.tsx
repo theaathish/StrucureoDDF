@@ -27,7 +27,8 @@ const NAV_ITEMS: { id: AdminNavId; label: string }[] = [
 export function AdminShell({ user }: { user: User }) {
   const [activeNav, setActiveNav] = useState<AdminNavId>("dashboard");
   const [signingOut, setSigningOut] = useState(false);
-  const { addLog } = useAdminStore();
+  const [syncingNow, setSyncingNow] = useState(false);
+  const { addLog, syncStatus, syncError, forceSyncToCloud } = useAdminStore();
 
   const initials = useMemo(() => {
     const name = user.displayName || user.email || "A";
@@ -115,6 +116,44 @@ export function AdminShell({ user }: { user: User }) {
                 );
               })}
             </nav>
+
+            <div className="mt-6 pt-4 border-t border-[#e8e8ed] space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                <span className="inline-flex items-center gap-1.5 text-[#6e6e73]">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      syncStatus === "synced"
+                        ? "bg-[#34c759]"
+                        : syncStatus === "error"
+                        ? "bg-[#ff3b30]"
+                        : "bg-[#ff9500]"
+                    }`}
+                  />
+                  {syncStatus === "synced"
+                    ? "Cloud synced"
+                    : syncStatus === "error"
+                    ? "Cloud sync error"
+                    : "Connecting..."}
+                </span>
+                <button
+                  type="button"
+                  disabled={syncingNow}
+                  onClick={async () => {
+                    setSyncingNow(true);
+                    await forceSyncToCloud();
+                    setSyncingNow(false);
+                  }}
+                  className="text-[#0071e3] hover:underline font-medium cursor-pointer disabled:opacity-50"
+                >
+                  {syncingNow ? "Syncing..." : "Sync now"}
+                </button>
+              </div>
+              {syncError && (
+                <p className="text-[11px] text-[#c92a2a] leading-snug break-words">
+                  {syncError}
+                </p>
+              )}
+            </div>
           </aside>
 
           <section className="min-w-0">

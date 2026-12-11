@@ -129,6 +129,9 @@ const INITIAL_STATE: AdminState = {
 
 interface AdminContextValue extends AdminState {
   hydrated: boolean;
+  syncStatus: "connecting" | "synced" | "error";
+  syncError: string | null;
+  forceSyncToCloud: () => Promise<boolean>;
   addProject: (project: Omit<Project, "id">) => void;
   updateProject: (id: string, patch: Partial<Project>) => void;
   archiveProject: (id: string) => void;
@@ -282,6 +285,8 @@ function mergeAdminState(prev: AdminState, parsed: Partial<AdminState>): AdminSt
 export function AdminStoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AdminState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<"connecting" | "synced" | "error">("connecting");
+  const [syncError, setSyncError] = useState<string | null>(null);
   const lastSyncedJsonRef = useRef<Partial<Record<keyof AdminState, string>>>({});
   const firestoreReadyRef = useRef(false);
   const skipNextSyncRef = useRef(true);
@@ -325,9 +330,17 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
               lastSyncedJsonRef.current[key] = stableStringify(cleanValue);
               cleanPayload[key] = cleanValue;
             }
-            set(rootRef, cleanPayload).catch(() => {
-              // ignore write error
-            });
+            set(rootRef, cleanPayload)
+              .then(() => {
+                setSyncStatus("synced");
+                setSyncError(null);
+              })
+              .catch((err: unknown) => {
+                setSyncStatus("error");
+                setSyncError((err as { message?: string })?.message || "RTDB write denied");
+              });
+          } else {
+            setSyncStatus("synced");
           }
           setHydrated(true);
           return;
@@ -380,17 +393,22 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
               JSON.stringify((remotePartial as Record<string, unknown>)[key])
             );
             lastSyncedJsonRef.current[key] = stableStringify(cleanValue);
-            set(ref(rtdb, `${RTDB_ROOT}/${key}`), cleanValue).catch(() => {
-              // ignore write error
+            set(ref(rtdb, `${RTDB_ROOT}/${key}`), cleanValue).catch((err: unknown) => {
+              setSyncStatus("error");
+              setSyncError((err as { message?: string })?.message || "RTDB write denied");
             });
           }
         }
 
+        setSyncStatus("synced");
+        setSyncError(null);
         setHydrated(true);
       },
-      () => {
+      (err: unknown) => {
         // Fallback to localStorage if RTDB is unreachable
         firestoreReadyRef.current = false;
+        setSyncStatus("error");
+        setSyncError((err as { message?: string })?.message || "RTDB read denied");
         setHydrated(true);
       }
     );
@@ -421,9 +439,15 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
         const json = stableStringify(cleanValue);
         if (lastSyncedJsonRef.current[key] === json) continue;
         lastSyncedJsonRef.current[key] = json;
-        set(ref(rtdb, `${RTDB_ROOT}/${key}`), cleanValue).catch(() => {
-          // ignore write errors
-        });
+        set(ref(rtdb, `${RTDB_ROOT}/${key}`), cleanValue)
+          .then(() => {
+            setSyncStatus("synced");
+            setSyncError(null);
+          })
+          .catch((err: unknown) => {
+            setSyncStatus("error");
+            setSyncError((err as { message?: string })?.message || "RTDB write denied");
+          });
       }
     }, 600);
   }, [state, hydrated]);
@@ -453,9 +477,32 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     projectId,
   });
 
+  const forceSyncToCloud = async (): Promise<boolean> => {
+    try {
+      const cleanPayload: Record<string, unknown> = {};
+      for (const key of STATE_KEYS) {
+        const cleanValue = JSON.parse(JSON.stringify(state[key]));
+        lastSyncedJsonRef.current[key] = stableStringify(cleanValue);
+        cleanPayload[key] = cleanValue;
+      }
+      await set(ref(rtdb, RTDB_ROOT), cleanPayload);
+      firestoreReadyRef.current = true;
+      setSyncStatus("synced");
+      setSyncError(null);
+      return true;
+    } catch (err: unknown) {
+      setSyncStatus("error");
+      setSyncError((err as { message?: string })?.message || "RTDB write denied");
+      return false;
+    }
+  };
+
   const value: AdminContextValue = {
     ...state,
     hydrated,
+    syncStatus,
+    syncError,
+    forceSyncToCloud,
     addProject: (project) =>
       setState((s) => {
         const id = `prj-${Date.now()}`;
