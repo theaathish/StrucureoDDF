@@ -86,7 +86,7 @@ function FlowDiagramPreview({ code }: { code: string }) {
     .filter(Boolean);
 
   return (
-    <div className="my-4 rounded-[14px] bg-[#fafafa] border border-[#e8e8ed] p-4 space-y-3">
+    <div className="pdf-avoid-break my-4 rounded-[14px] bg-[#fafafa] border border-[#e8e8ed] p-4 space-y-3">
       <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#6e6e73]">
         <GitFork className="w-3.5 h-3.5 text-[#0071e3]" />
         Flow Diagram
@@ -127,7 +127,7 @@ function CodeBlockPreview({ lang, code }: { lang: string; code: string }) {
     setTimeout(() => setCopied(false), 1400);
   };
   return (
-    <div className="my-4 rounded-[14px] overflow-hidden border border-[#2c2c2e] bg-[#1d1d1f] text-[#f5f5f7]">
+    <div className="pdf-avoid-break my-4 rounded-[14px] overflow-hidden border border-[#2c2c2e] bg-[#1d1d1f] text-[#f5f5f7]">
       <div className="px-3.5 py-2 bg-[#2a2a2d] border-b border-[#3a3a3d] flex items-center justify-between text-[11px]">
         <span className="font-mono uppercase tracking-wide text-[#a1a1a6]">
           {lang || "code"}
@@ -148,6 +148,8 @@ function CodeBlockPreview({ lang, code }: { lang: string; code: string }) {
   );
 }
 
+const CHECKLIST_RE = /^\s*[-*]\s+\[([ xX]?)\](?:\s+(.*))?$/;
+
 function CompiledDocument({
   title,
   content,
@@ -155,6 +157,7 @@ function CompiledDocument({
   clientCompany,
   version,
   updatedAt,
+  onToggleChecklist,
 }: {
   title: string;
   content: string;
@@ -162,6 +165,7 @@ function CompiledDocument({
   clientCompany: string;
   version: string;
   updatedAt: string;
+  onToggleChecklist?: (lineIndex: number) => void;
 }) {
   const blocks = useMemo(() => {
     const lines = content.split("\n");
@@ -326,27 +330,44 @@ function CompiledDocument({
       }
 
       // Checklist items
-      if (/^\s*-\s+\[[ xX]\]\s+/.test(line)) {
-        const items: { checked: boolean; text: string }[] = [];
-        while (i < lines.length && /^\s*-\s+\[[ xX]\]\s+/.test(lines[i])) {
-          const m = lines[i].match(/^\s*-\s+\[([ xX])\]\s+(.*)$/);
-          if (m) items.push({ checked: m[1].toLowerCase() === "x", text: m[2] });
+      if (CHECKLIST_RE.test(line)) {
+        const items: { lineIndex: number; checked: boolean; text: string }[] = [];
+        while (i < lines.length && CHECKLIST_RE.test(lines[i])) {
+          const m = lines[i].match(CHECKLIST_RE);
+          if (m) {
+            items.push({
+              lineIndex: i,
+              checked: (m[1] || "").toLowerCase() === "x",
+              text: m[2] || "",
+            });
+          }
           i++;
         }
         out.push(
-          <ul key={key++} className="my-3 space-y-1.5">
-            {items.map((it, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-[13.5px] text-[#1d1d1f]">
-                <span
-                  className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center border shrink-0 ${
+          <ul key={key++} className="my-3 space-y-1.5 list-none pl-0">
+            {items.map((it) => (
+              <li key={it.lineIndex} className="pdf-avoid-break flex items-start gap-2.5 text-[13.5px] text-[#1d1d1f]">
+                <button
+                  type="button"
+                  onClick={() => onToggleChecklist?.(it.lineIndex)}
+                  aria-pressed={it.checked}
+                  aria-label={it.checked ? "Mark item incomplete" : "Mark item complete"}
+                  className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
+                    onToggleChecklist ? "cursor-pointer hover:border-[#0071e3]" : ""
+                  } ${
                     it.checked
                       ? "bg-[#0071e3] border-[#0071e3] text-white"
                       : "border-[#c7c7cc] bg-white"
                   }`}
                 >
                   {it.checked && <Check className="w-3 h-3" />}
-                </span>
-                <span className={it.checked ? "line-through text-[#6e6e73]" : ""}>
+                </button>
+                <span
+                  onClick={() => onToggleChecklist?.(it.lineIndex)}
+                  className={`${onToggleChecklist ? "cursor-pointer select-none" : ""} ${
+                    it.checked ? "line-through text-[#6e6e73]" : ""
+                  }`}
+                >
                   {renderInline(it.text)}
                 </span>
               </li>
@@ -356,17 +377,21 @@ function CompiledDocument({
         continue;
       }
 
-      // Bullet list
+      // Bullet list (stop before checklist items so they don't get swallowed as bullets)
       if (/^\s*[-*]\s+/.test(line)) {
         const items: string[] = [];
-        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+        while (
+          i < lines.length &&
+          /^\s*[-*]\s+/.test(lines[i]) &&
+          !CHECKLIST_RE.test(lines[i])
+        ) {
           items.push(lines[i].replace(/^\s*[-*]\s+/, ""));
           i++;
         }
         out.push(
           <ul key={key++} className="my-3 pl-5 list-disc space-y-1 text-[13.5px] text-[#1d1d1f]">
             {items.map((it, idx) => (
-              <li key={idx}>{renderInline(it)}</li>
+              <li key={idx} className="pdf-avoid-break">{renderInline(it)}</li>
             ))}
           </ul>
         );
@@ -396,7 +421,7 @@ function CompiledDocument({
     }
 
     return out;
-  }, [content]);
+  }, [content, onToggleChecklist]);
 
   return (
     <div className="strucureo-doc-paper rounded-[14px] border border-[#e5e5ea] shadow-[0_6px_28px_rgba(0,0,0,0.06)] px-7 py-8 sm:px-11 sm:py-10 min-h-[680px] flex flex-col justify-between">
@@ -537,6 +562,17 @@ export function RequirementStudio({
     setSelectedDocId(newId);
   };
 
+  const handleToggleChecklist = (lineIndex: number) => {
+    const lines = currentContent.split("\n");
+    const target = lines[lineIndex];
+    if (target === undefined) return;
+    const match = target.match(/^(\s*[-*]\s+)\[([ xX]?)\](.*)$/);
+    if (!match) return;
+    const nextState = (match[2] || "").toLowerCase() === "x" ? " " : "x";
+    lines[lineIndex] = `${match[1]}[${nextState}]${match[3]}`;
+    ensureDocAndUpdate({ content: lines.join("\n") });
+  };
+
   const insertAtCursor = (snippet: string, wrapSelected?: [string, string]) => {
     const el = textareaRef.current;
     const text = currentContent;
@@ -627,7 +663,10 @@ export function RequirementStudio({
   <title>${(currentTitle || "Strucureo Specification").replace(/</g, "&lt;")}</title>
   ${headStyles}
   <style>
-    @page { size: A4 portrait; margin: 0; }
+    @page {
+      size: A4 portrait;
+      margin: 16mm 16mm 16mm 16mm;
+    }
     html, body {
       margin: 0 !important;
       padding: 0 !important;
@@ -636,16 +675,45 @@ export function RequirementStudio({
       print-color-adjust: exact !important;
     }
     .strucureo-doc-paper {
-      width: 210mm !important;
-      min-height: 297mm !important;
+      display: block !important;
+      width: 100% !important;
+      min-height: auto !important;
       margin: 0 !important;
-      padding: 18mm 18mm 14mm 18mm !important;
+      padding: 0 !important;
       border: none !important;
       border-radius: 0 !important;
       box-shadow: none !important;
+      background: transparent !important;
       box-sizing: border-box !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
+    }
+    h1, h2, h3 {
+      break-after: avoid !important;
+      page-break-after: avoid !important;
+    }
+    p {
+      orphans: 3;
+      widows: 3;
+    }
+    p, li, blockquote, pre, figure, tr, footer, .pdf-avoid-break {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+    }
+    thead {
+      display: table-header-group !important;
+    }
+    img {
+      max-height: 210mm !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+    footer {
+      margin-top: 10mm !important;
     }
   </style>
 </head>
@@ -896,6 +964,7 @@ export function RequirementStudio({
                   clientCompany={client.company}
                   version={activeDoc?.version ?? "v1.0"}
                   updatedAt={activeDoc?.updatedAt ?? new Date().toISOString().slice(0, 10)}
+                  onToggleChecklist={handleToggleChecklist}
                 />
               </div>
             </div>
