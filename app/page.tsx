@@ -1,69 +1,166 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useEffect, useRef, useState } from "react";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+import { isAdminEmail } from "@/lib/admin-config";
+import { AdminStoreProvider, useAdminStore } from "@/lib/store";
+import { AppleSpinner } from "@/components/AppleSpinner";
+import { SignInView } from "@/components/SignInView";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { DeveloperPortal } from "@/components/portals/DeveloperPortal";
+import { ClientPortal } from "@/components/portals/ClientPortal";
+import { FooterChrome, TopChrome } from "@/components/TopChrome";
+import { ShieldAlert } from "lucide-react";
+
+function InviteOnlyGate({ user }: { user: User }) {
+  const { developers, clients, runAutoBilling, updateDeveloper, addLog } =
+    useAdminStore();
+  const [preferredPortal, setPreferredPortal] = useState<"developer" | "client">(
+    "developer"
+  );
+  const recordedSessionRef = useRef<string | null>(null);
+
+  const normalized = (user.email || "").trim().toLowerCase();
+
+  const isInvitedAdmin = isAdminEmail(normalized);
+  const matchedDev = developers.find(
+    (d) => d.status === "Active" && d.email.trim().toLowerCase() === normalized
+  );
+  const matchedClient = clients.find(
+    (c) =>
+      c.status === "Active" &&
+      (c.email.trim().toLowerCase() === normalized ||
+        (c.supportEmails || []).some(
+          (se) => se.trim().toLowerCase() === normalized
+        ))
+  );
+
+  const allowed = isInvitedAdmin || Boolean(matchedDev) || Boolean(matchedClient);
+
+  useEffect(() => {
+    if (isInvitedAdmin) {
+      runAutoBilling();
+    }
+    // Run auto-billing check once on admin session entry
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isInvitedAdmin]);
+
+  useEffect(() => {
+    if (!allowed || recordedSessionRef.current === user.uid) return;
+    recordedSessionRef.current = user.uid;
+
+    const stamp = new Date().toLocaleString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    if (isInvitedAdmin) {
+      addLog(user.email || "admin", "Auth", "Admin signed in");
+    } else if (matchedDev) {
+      updateDeveloper(matchedDev.id, { lastLogin: stamp });
+      addLog(
+        user.email || matchedDev.email,
+        "Auth",
+        `${matchedDev.name} (Developer) signed in`
+      );
+    } else if (matchedClient) {
+      addLog(
+        user.email || matchedClient.email,
+        "Auth",
+        `${matchedClient.company} (${user.email || matchedClient.email}) signed in`
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowed, user.uid]);
+
+  if (!allowed) {
+    return (
+      <div className="min-h-screen flex flex-col bg-white text-[#1d1d1f]">
+        <TopChrome isAuthenticated={true} onSignOut={() => signOut(auth)} />
+        <main className="flex-1 flex items-center justify-center px-5 py-16">
+          <div className="w-full max-w-[440px] rounded-[20px] border border-[#e8e8ed] shadow-[0_6px_30px_rgba(0,0,0,0.06)] p-8 text-center">
+            <div className="w-12 h-12 mx-auto rounded-full bg-[#ffeceb] text-[#c92a2a] flex items-center justify-center">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <h1 className="mt-4 text-[24px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
+              Access Blocked — Invite Only
+            </h1>
+            <p className="mt-2 text-[14px] text-[#6e6e73] leading-relaxed">
+              <strong className="text-[#1d1d1f]">{user.email}</strong> is not on the invited list.
+              Public sign-up is disabled on Strucureo OS—only invited administrators, developers,
+              and clients can access this workspace.
+            </p>
+            <button
+              type="button"
+              onClick={() => signOut(auth)}
+              className="mt-6 bg-[#0071e3] hover:bg-[#0077ed] text-white text-[14px] font-medium px-6 py-2.5 rounded-full transition-colors cursor-pointer"
+            >
+              Sign Out &amp; Switch Account
+            </button>
+          </div>
+        </main>
+        <FooterChrome />
+      </div>
+    );
+  }
+
+  if (isInvitedAdmin) {
+    return <AdminShell user={user} />;
+  }
+
+  if (matchedDev && matchedClient) {
+    return preferredPortal === "developer" ? (
+      <DeveloperPortal
+        user={user}
+        developer={matchedDev}
+        onSwitchPortal={() => setPreferredPortal("client")}
+      />
+    ) : (
+      <ClientPortal
+        user={user}
+        client={matchedClient}
+        onSwitchPortal={() => setPreferredPortal("developer")}
+      />
+    );
+  }
+
+  if (matchedDev) {
+    return <DeveloperPortal user={user} developer={matchedDev} />;
+  }
+
+  return <ClientPortal user={user} client={matchedClient!} />;
+}
+
+export default function HomePage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [initializing, setInitializing] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser);
+      setInitializing(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  if (initializing) {
+    return (
+      <div className="min-h-screen w-full bg-white flex items-center justify-center">
+        <AppleSpinner size={30} />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <SignInView />;
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <AdminStoreProvider>
+      <InviteOnlyGate user={user} />
+    </AdminStoreProvider>
   );
 }

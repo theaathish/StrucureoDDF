@@ -2,25 +2,58 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #1d1d1f;
+  --muted: #6e6e73;
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0077ed;
+  --hairline: #d2d2d7;
+  --card-border: #e8e8ed;
+  --footer-bg: #f5f5f7;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html,
+body {
+  background-color: #ffffff;
+  color: #1d1d1f;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  margin: 0;
+  padding: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes appleSpinnerFade {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.15;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.apple-spinner-spoke {
+  position: absolute;
+  left: 46%;
+  top: 37%;
+  width: 8%;
+  height: 26%;
+  border-radius: 9999px;
+  background-color: #6e6e73;
+  transform-origin: center 135%;
+  animation: appleSpinnerFade 1s linear infinite;
+}
+
+/* Strucureo Company Docs Theme (from official Canva A4 spec template) */
+.strucureo-doc-paper {
+  position: relative;
+  overflow: hidden;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse 58% 32% at 62% -4%, rgba(192, 186, 218, 0.52) 0%, rgba(192, 186, 218, 0.14) 55%, transparent 80%),
+    radial-gradient(ellipse 46% 30% at 96% 4%, rgba(250, 205, 176, 0.62) 0%, rgba(250, 205, 176, 0.18) 52%, transparent 80%),
+    radial-gradient(ellipse 38% 36% at -4% 48%, rgba(243, 232, 220, 0.58) 0%, rgba(243, 232, 220, 0.14) 55%, transparent 80%);
+  font-family: var(--font-ibm-plex-sans), "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
