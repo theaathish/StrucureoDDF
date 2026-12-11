@@ -47,13 +47,12 @@ import {
   Users,
 } from "lucide-react";
 
-type ClientNavId = "overview" | "projects" | "requests" | "invoices" | "account";
+type ClientNavId = "overview" | "projects" | "invoices" | "account";
 type ClientProjectTab = "overview" | "requirements" | "links" | "activity";
 
 const NAV_ITEMS: { id: ClientNavId; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "projects", label: "Projects" },
-  { id: "requests", label: "Requests & Approvals" },
   { id: "invoices", label: "Invoices & Billing" },
   { id: "account", label: "Account & Team" },
 ];
@@ -449,7 +448,7 @@ export function ClientPortal({
                   <AppleCard
                     title="Pending Reviews"
                     icon={<ClipboardCheck className="w-5 h-5" />}
-                    onClick={() => setActiveNav("requests")}
+                    onClick={() => setActiveNav("projects")}
                   >
                     <p className="text-[28px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">
                       {pendingApprovals.length}
@@ -1055,102 +1054,6 @@ export function ClientPortal({
                     </div>
                   );
                 })()}
-              </>
-            )}
-
-            {/* REQUESTS & APPROVALS VIEW */}
-            {activeNav === "requests" && (
-              <>
-                <SectionHeader
-                  title="Requests & Approvals"
-                  subtitle="Review specifications awaiting sign-off or submit new feature and change requests."
-                  action={
-                    clientProjects.length > 0 ? (
-                      <PrimaryButton onClick={() => openNewRequestModal()}>
-                        <Plus className="w-4 h-4" />
-                        New Request
-                      </PrimaryButton>
-                    ) : undefined
-                  }
-                />
-
-                {clientRequirements.length === 0 ? (
-                  <EmptyState
-                    icon={<ClipboardCheck className="w-5 h-5" />}
-                    title="No requests or specs yet"
-                    description="Submit a new requirement or wait for Strucureo to publish project specifications for your review."
-                    action={
-                      clientProjects.length > 0 ? (
-                        <PrimaryButton onClick={() => openNewRequestModal()}>
-                          <Plus className="w-4 h-4" />
-                          Submit Request
-                        </PrimaryButton>
-                      ) : undefined
-                    }
-                  />
-                ) : (
-                  <div className="space-y-4">
-                    {clientRequirements.map((req) => {
-                      const proj = clientProjects.find((p) => p.id === req.projectId);
-                      return (
-                        <AppleCard
-                          key={req.id}
-                          title={req.title}
-                          icon={<FileText className="w-5 h-5" />}
-                          badge={
-                            <div className="flex flex-wrap gap-1.5">
-                              <StatusPill
-                                label={req.status}
-                                tone={statusTone(req.status)}
-                              />
-                              <StatusPill label={req.version} tone="neutral" />
-                              <StatusPill label={req.source} tone="neutral" />
-                            </div>
-                          }
-                          lines={[
-                            `${proj?.name || "Project"} · Updated ${req.updatedAt}`,
-                          ]}
-                        >
-                          <p className="text-[13.5px] text-[#1d1d1f] whitespace-pre-wrap leading-relaxed">
-                            {req.blockType === "image" ? "Attached visual specification." : req.content}
-                          </p>
-                          {req.status === "Pending Approval" && (
-                            <div className="mt-3 pt-3 border-t border-[#f0f0f5] flex flex-wrap gap-2">
-                              <PrimaryButton
-                                onClick={() => {
-                                  updateRequirementStatus(req.id, "Approved");
-                                  addLog(
-                                    user.email || client.email,
-                                    "Client",
-                                    `Approved requirement "${req.title}"`,
-                                    req.projectId
-                                  );
-                                }}
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                Approve
-                              </PrimaryButton>
-                              <SecondaryButton
-                                onClick={() => {
-                                  updateRequirementStatus(req.id, "Revision Requested");
-                                  addLog(
-                                    user.email || client.email,
-                                    "Client",
-                                    `Requested revision on "${req.title}"`,
-                                    req.projectId
-                                  );
-                                }}
-                              >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                                Request Revision
-                              </SecondaryButton>
-                            </div>
-                          )}
-                        </AppleCard>
-                      );
-                    })}
-                  </div>
-                )}
               </>
             )}
 
