@@ -1340,7 +1340,7 @@ function ProjectEditModal({
           value={form.description}
           onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
         />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
             type="number"
             className={inputClass}
@@ -1355,7 +1355,7 @@ function ProjectEditModal({
             onChange={(e) => setForm((f) => ({ ...f, deadline: e.target.value }))}
           />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <select
             className={inputClass}
             value={form.status}

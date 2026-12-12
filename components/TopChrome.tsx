@@ -30,7 +30,7 @@ export function TopChrome({
   return (
     <>
       <header className="sticky top-0 z-30 w-full bg-white/85 backdrop-blur-md border-b border-[#d2d2d7]/60">
-        <div className="max-w-[1140px] mx-auto px-5 h-[62px] flex items-center justify-between">
+        <div className="max-w-[1140px] mx-auto px-4 sm:px-5 h-[56px] sm:h-[62px] flex items-center justify-between">
           <button
             type="button"
             onClick={() => setLogoPopOpen(true)}

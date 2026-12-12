@@ -441,49 +441,98 @@ export function FinanceView() {
           {visibleTransactions.length === 0 ? (
             <EmptyState icon={<Wallet className="h-5 w-5" />} title="No transactions found" description="Add an income or expense record to start your ledger." action={<PrimaryButton onClick={() => openEntry()}><Plus className="h-4 w-4" /> Add Entry</PrimaryButton>} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-[#e8e8ed] text-[11px] uppercase tracking-[0.06em] text-[#86868b]">
-                    <th className="px-2 py-3 font-semibold">Date</th>
-                    <th className="px-2 py-3 font-semibold">Description</th>
-                    <th className="px-2 py-3 font-semibold">Account</th>
-                    <th className="px-2 py-3 text-right font-semibold">Amount</th>
-                    <th className="px-2 py-3 text-right font-semibold">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleTransactions.map((transaction) => (
-                    <tr key={transaction.id} className="border-b border-[#f0f0f5] last:border-0">
-                      <td className="whitespace-nowrap px-2 py-3 text-[12px] text-[#6e6e73]">{transaction.date}</td>
-                      <td className="max-w-[260px] px-2 py-3">
-                        <p className="truncate text-[13px] font-medium text-[#1d1d1f]">{transaction.description}</p>
-                        <p className="mt-0.5 text-[11px] text-[#6e6e73]">{transaction.category} · {getMethodName(transaction.paymentMethod)}</p>
-                      </td>
-                      <td className="px-2 py-3 text-[12px] text-[#6e6e73]">{getAccountName(transaction.account)}</td>
-                      <td className="whitespace-nowrap px-2 py-3 text-right text-[13px] font-semibold tabular-nums text-[#1d1d1f]">
-                        <span className={transaction.type === "Income" ? "text-[#16803c]" : "text-[#c43d3d]"}>
-                          {transaction.type === "Income" ? "+" : "−"}{formatINR(transaction.amount)}
-                        </span>
-                      </td>
-                      <td className="px-2 py-3">
-                        <div className="flex justify-end gap-1">
-                          {!transaction.invoiceId && (
-                            <>
-                              <button type="button" onClick={() => openEntry(transaction)} className="rounded-full p-2 text-[#6e6e73] hover:bg-[#f0f0f5] hover:text-[#0071e3]" aria-label="Edit transaction"><Pencil className="h-3.5 w-3.5" /></button>
-                              <button type="button" onClick={() => {
-                                if (window.confirm("Delete this transaction?")) deleteTransaction(transaction.id);
-                              }} className="rounded-full p-2 text-[#6e6e73] hover:bg-[#fff0f0] hover:text-[#c43d3d]" aria-label="Delete transaction"><Archive className="h-3.5 w-3.5" /></button>
-                            </>
-                          )}
-                          {transaction.invoiceId && <StatusPill label="Invoice-linked" tone="blue" />}
-                        </div>
-                      </td>
+            <>
+              {/* Mobile Transaction Cards */}
+              <div className="md:hidden space-y-2.5">
+                {visibleTransactions.map((transaction) => (
+                  <div
+                    key={transaction.id}
+                    className="rounded-[14px] border border-[#e8e8ed] bg-[#fbfbfd] p-3.5 space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[13.5px] font-semibold text-[#1d1d1f] break-words">
+                          {transaction.description}
+                        </p>
+                        <p className="mt-0.5 text-[11.5px] text-[#6e6e73]">
+                          {transaction.date} · {transaction.category}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 text-[14px] font-semibold tabular-nums ${
+                          transaction.type === "Income" ? "text-[#16803c]" : "text-[#c43d3d]"
+                        }`}
+                      >
+                        {transaction.type === "Income" ? "+" : "−"}
+                        {formatINR(transaction.amount)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#ececf0]">
+                      <span className="text-[11.5px] text-[#6e6e73] truncate">
+                        {getAccountName(transaction.account)} · {getMethodName(transaction.paymentMethod)}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {!transaction.invoiceId ? (
+                          <>
+                            <button type="button" onClick={() => openEntry(transaction)} className="rounded-full p-1.5 text-[#6e6e73] hover:bg-[#f0f0f5] hover:text-[#0071e3]" aria-label="Edit transaction"><Pencil className="h-3.5 w-3.5" /></button>
+                            <button type="button" onClick={() => {
+                              if (window.confirm("Delete this transaction?")) deleteTransaction(transaction.id);
+                            }} className="rounded-full p-1.5 text-[#6e6e73] hover:bg-[#fff0f0] hover:text-[#c43d3d]" aria-label="Delete transaction"><Archive className="h-3.5 w-3.5" /></button>
+                          </>
+                        ) : (
+                          <StatusPill label="Invoice-linked" tone="blue" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Transaction Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full min-w-[680px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#e8e8ed] text-[11px] uppercase tracking-[0.06em] text-[#86868b]">
+                      <th className="px-2 py-3 font-semibold">Date</th>
+                      <th className="px-2 py-3 font-semibold">Description</th>
+                      <th className="px-2 py-3 font-semibold">Account</th>
+                      <th className="px-2 py-3 text-right font-semibold">Amount</th>
+                      <th className="px-2 py-3 text-right font-semibold">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {visibleTransactions.map((transaction) => (
+                      <tr key={transaction.id} className="border-b border-[#f0f0f5] last:border-0">
+                        <td className="whitespace-nowrap px-2 py-3 text-[12px] text-[#6e6e73]">{transaction.date}</td>
+                        <td className="max-w-[260px] px-2 py-3">
+                          <p className="truncate text-[13px] font-medium text-[#1d1d1f]">{transaction.description}</p>
+                          <p className="mt-0.5 text-[11px] text-[#6e6e73]">{transaction.category} · {getMethodName(transaction.paymentMethod)}</p>
+                        </td>
+                        <td className="px-2 py-3 text-[12px] text-[#6e6e73]">{getAccountName(transaction.account)}</td>
+                        <td className="whitespace-nowrap px-2 py-3 text-right text-[13px] font-semibold tabular-nums text-[#1d1d1f]">
+                          <span className={transaction.type === "Income" ? "text-[#16803c]" : "text-[#c43d3d]"}>
+                            {transaction.type === "Income" ? "+" : "−"}{formatINR(transaction.amount)}
+                          </span>
+                        </td>
+                        <td className="px-2 py-3">
+                          <div className="flex justify-end gap-1">
+                            {!transaction.invoiceId && (
+                              <>
+                                <button type="button" onClick={() => openEntry(transaction)} className="rounded-full p-2 text-[#6e6e73] hover:bg-[#f0f0f5] hover:text-[#0071e3]" aria-label="Edit transaction"><Pencil className="h-3.5 w-3.5" /></button>
+                                <button type="button" onClick={() => {
+                                  if (window.confirm("Delete this transaction?")) deleteTransaction(transaction.id);
+                                }} className="rounded-full p-2 text-[#6e6e73] hover:bg-[#fff0f0] hover:text-[#c43d3d]" aria-label="Delete transaction"><Archive className="h-3.5 w-3.5" /></button>
+                              </>
+                            )}
+                            {transaction.invoiceId && <StatusPill label="Invoice-linked" tone="blue" />}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
       )}
@@ -553,7 +602,7 @@ export function FinanceView() {
         title={editingTransactionId ? "Edit Transaction" : "Add Transaction"}
       >
         <form onSubmit={saveEntry} className="space-y-3.5">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Type">
               <select className={inputClass} value={entryForm.type} onChange={(event) => {
                 const type = event.target.value as EntryForm["type"];
@@ -573,7 +622,7 @@ export function FinanceView() {
           <Field label="Description">
             <input required className={inputClass} value={entryForm.description} onChange={(event) => setEntryForm({ ...entryForm, description: event.target.value })} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Amount (₹)">
               <input required type="number" min="0.01" step="0.01" className={inputClass} value={entryForm.amount} onChange={(event) => setEntryForm({ ...entryForm, amount: event.target.value })} />
             </Field>
@@ -622,7 +671,7 @@ export function FinanceView() {
           <Field label="Bank name">
             <input required className={inputClass} value={accountForm.bankName} onChange={(event) => setAccountForm({ ...accountForm, bankName: event.target.value })} placeholder="Bank / wallet / cash" />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Account holder">
               <input className={inputClass} value={accountForm.holderName} onChange={(event) => setAccountForm({ ...accountForm, holderName: event.target.value })} />
             </Field>

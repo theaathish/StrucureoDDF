@@ -746,7 +746,7 @@ export function InvoicesView() {
           const isRecurringType = form.billingType !== "Project";
           return (
             <form onSubmit={saveInvoice} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="Invoice number">
                   <input required className={inputClass} value={form.invoiceNo} onChange={(event) => setForm({ ...form, invoiceNo: event.target.value })} />
                 </Field>
@@ -868,7 +868,7 @@ export function InvoicesView() {
                     />
                   </label>
                   {form.autoBillingEnabled && (
-                    <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       <Field label="Billing cycle">
                         <select
                           className={inputClass}
@@ -895,7 +895,7 @@ export function InvoicesView() {
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <Field label="GST (%)">
                   <input min="0" max="100" step="0.01" type="number" className={inputClass} value={form.taxPercent} onChange={(event) => setForm({ ...form, taxPercent: event.target.value })} />
                 </Field>
@@ -927,7 +927,7 @@ export function InvoicesView() {
         subtitle={invoiceToPay ? invoiceToPay.invoiceNo + " · " + formatINR(grossAmount(invoiceToPay)) : "Enter received payment details."}
       >
         <form onSubmit={savePayment} className="space-y-3.5">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Payment date">
               <input required type="date" className={inputClass} value={paymentForm.paidDate} onChange={(event) => setPaymentForm({ ...paymentForm, paidDate: event.target.value })} />
             </Field>
@@ -1007,7 +1007,7 @@ export function InvoicesView() {
           <Field label="Company name">
             <input className={inputClass} value={settingsForm.companyName} onChange={(event) => setSettingsForm({ ...settingsForm, companyName: event.target.value })} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="GSTIN">
               <input className={inputClass} value={settingsForm.gstin} onChange={(event) => setSettingsForm({ ...settingsForm, gstin: event.target.value.toUpperCase() })} />
             </Field>
@@ -1018,7 +1018,7 @@ export function InvoicesView() {
           <Field label="Registered address">
             <textarea rows={2} className={inputClass} value={settingsForm.registeredAddress} onChange={(event) => setSettingsForm({ ...settingsForm, registeredAddress: event.target.value })} />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Default GST (%)">
               <input type="number" min="0" max="100" step="0.01" className={inputClass} value={settingsForm.gstRate} onChange={(event) => setSettingsForm({ ...settingsForm, gstRate: Number(event.target.value) })} />
             </Field>

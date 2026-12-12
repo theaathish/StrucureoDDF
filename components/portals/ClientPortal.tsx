@@ -38,6 +38,7 @@ import {
   GitFork,
   Globe,
   Image as ImageIcon,
+  LayoutDashboard,
   MessageSquare,
   MessageSquarePlus,
   Paperclip,
@@ -45,6 +46,7 @@ import {
   Printer,
   Receipt,
   RotateCcw,
+  UserCircle2,
   Users,
 } from "lucide-react";
 
@@ -335,43 +337,38 @@ export function ClientPortal({
         signingOut={signingOut}
       />
 
-      <main className="flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-5 py-5 sm:py-9 md:py-11">
+      <main className="flex-1 w-full max-w-[1140px] mx-auto px-4 sm:px-5 pt-5 pb-24 md:py-11">
         <div className="grid grid-cols-1 md:grid-cols-[235px_1fr] gap-6 md:gap-11 items-start">
-          {/* Sidebar */}
-          <aside className="min-w-0 w-full flex flex-col md:sticky md:top-[76px]">
-            <div className="flex items-center md:flex-col md:items-start gap-3.5 md:gap-0">
+          {/* Desktop Sidebar (unchanged on md+) */}
+          <aside className="hidden md:flex min-w-0 w-full flex-col sticky top-[76px]">
+            <div className="flex flex-col items-start">
               {user.photoURL ? (
                 <img
                   src={user.photoURL}
                   alt={user.displayName || client.name}
                   referrerPolicy="no-referrer"
-                  className="w-[48px] h-[48px] md:w-[74px] md:h-[74px] rounded-full object-cover border border-[#e8e8ed] shrink-0"
+                  className="w-[74px] h-[74px] rounded-full object-cover border border-[#e8e8ed] shrink-0"
                 />
               ) : (
-                <div className="w-[48px] h-[48px] md:w-[74px] md:h-[74px] rounded-full bg-[#f5f5f7] border border-[#e8e8ed] flex items-center justify-center text-[17px] md:text-[20px] font-semibold text-[#1d1d1f] shrink-0">
+                <div className="w-[74px] h-[74px] rounded-full bg-[#f5f5f7] border border-[#e8e8ed] flex items-center justify-center text-[20px] font-semibold text-[#1d1d1f] shrink-0">
                   {initials}
                 </div>
               )}
 
-              <div className="md:mt-3.5 min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[16px] md:text-[18px] font-semibold tracking-[-0.015em] text-[#1d1d1f] truncate">
-                    {user.displayName || client.name}
-                  </h2>
-                  <span className="md:hidden shrink-0 text-[10px] font-semibold tracking-[0.06em] uppercase px-2 py-0.5 rounded-full bg-[#0071e3]/10 text-[#0071e3]">
-                    Client
-                  </span>
-                </div>
+              <div className="mt-3.5 min-w-0 w-full">
+                <h2 className="text-[18px] font-semibold tracking-[-0.015em] text-[#1d1d1f] truncate">
+                  {user.displayName || client.name}
+                </h2>
                 <p className="text-[12.5px] text-[#6e6e73] truncate mt-0.5">
                   {user.email}
                 </p>
-                <p className="text-[12px] font-medium text-[#1d1d1f] truncate mt-0.5 md:mt-1">
+                <p className="text-[12px] font-medium text-[#1d1d1f] truncate mt-1">
                   {client.company}
                 </p>
               </div>
             </div>
 
-            <div className="hidden md:block mt-6 pt-5 border-t border-[#e8e8ed]">
+            <div className="mt-6 pt-5 border-t border-[#e8e8ed]">
               <p className="text-[11px] font-semibold tracking-[0.08em] text-[#6e6e73] uppercase">
                 STRUCUREO OS
               </p>
@@ -382,7 +379,7 @@ export function ClientPortal({
 
             <nav
               aria-label="Client Portal Navigation"
-              className="mt-4 md:mt-3 flex md:flex-col gap-1 overflow-x-auto no-scrollbar bg-[#f5f5f7] md:bg-transparent p-1 md:p-0 rounded-[12px] md:rounded-none"
+              className="mt-3 flex flex-col gap-1"
             >
               {NAV_ITEMS.map((item) => {
                 const isActive = item.id === activeNav;
@@ -394,10 +391,10 @@ export function ClientPortal({
                       setActiveNav(item.id);
                       if (item.id !== "projects") setSelectedProjectId(null);
                     }}
-                    className={`whitespace-nowrap shrink-0 text-left text-[13.5px] md:text-[14.5px] py-1.5 px-3 md:px-0 rounded-[9px] md:rounded-none transition-all cursor-pointer ${
+                    className={`whitespace-nowrap text-left text-[14.5px] py-1.5 transition-colors cursor-pointer ${
                       isActive
-                        ? "text-[#0071e3] font-semibold bg-white md:bg-transparent shadow-[0_1px_4px_rgba(0,0,0,0.08)] md:shadow-none"
-                        : "text-[#6e6e73] md:text-[#1d1d1f] hover:text-[#0071e3] font-normal"
+                        ? "text-[#0071e3] font-semibold"
+                        : "text-[#1d1d1f] hover:text-[#0071e3] font-normal"
                     }`}
                   >
                     {item.label}
@@ -407,7 +404,7 @@ export function ClientPortal({
             </nav>
 
             {onSwitchPortal && (
-              <div className="mt-4 md:mt-5 pt-3 md:pt-4 border-t border-[#e8e8ed]">
+              <div className="mt-5 pt-4 border-t border-[#e8e8ed]">
                 <button
                   type="button"
                   onClick={onSwitchPortal}
@@ -421,6 +418,18 @@ export function ClientPortal({
 
           {/* Main Content */}
           <section className="min-w-0 space-y-6">
+            {onSwitchPortal && (
+              <div className="md:hidden flex items-center justify-between gap-2 rounded-[12px] bg-[#f5f5f7] px-3.5 py-2 text-[12px]">
+                <span className="font-medium text-[#6e6e73]">Client Portal</span>
+                <button
+                  type="button"
+                  onClick={onSwitchPortal}
+                  className="font-semibold text-[#1a7f37] cursor-pointer"
+                >
+                  Switch to Developer →
+                </button>
+              </div>
+            )}
             {/* OVERVIEW */}
             {activeNav === "overview" && (
               <>
@@ -1234,7 +1243,47 @@ export function ClientPortal({
         </div>
       </main>
 
-      <FooterChrome />
+      {/* Mobile iOS-style Bottom Tab Bar */}
+      <nav
+        aria-label="Mobile Client Navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/92 backdrop-blur-xl border-t border-[#e8e8ed] pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-4 h-[62px] px-1">
+          {(
+            [
+              { id: "overview", label: "Overview", icon: LayoutDashboard },
+              { id: "projects", label: "Projects", icon: FolderKanban },
+              { id: "invoices", label: "Invoices", icon: Receipt },
+              { id: "account", label: "Account", icon: UserCircle2 },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeNav === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveNav(tab.id);
+                  if (tab.id !== "projects") setSelectedProjectId(null);
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+                  active ? "text-[#0071e3]" : "text-[#6e6e73]"
+                }`}
+              >
+                <Icon className="w-[20px] h-[20px]" />
+                <span className="text-[10.5px] font-medium leading-none">
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <div className="hidden md:block">
+        <FooterChrome />
+      </div>
 
       {/* Submit Requirement / Change Request Modal */}
       <AppleModal
