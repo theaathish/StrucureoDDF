@@ -363,7 +363,7 @@ export function ClientProjectWorkspace() {
           tabs={[
             { id: "overview", label: "Overview" },
             { id: "sprint", label: "Sprint" },
-            { id: "requirements", label: "Requirements" },
+            { id: "requirements", label: "Documents" },
             { id: "vault", label: "Secret Vault" },
             { id: "resources", label: "Resources" },
             { id: "invoices", label: "Invoices" },

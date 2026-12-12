@@ -770,13 +770,13 @@ export function RequirementStudio({
   return (
     <div className="space-y-4">
       {/* Top Document Bar: File Tabs + Mode Switcher + Actions */}
-      <div className="bg-white rounded-[16px] border border-[#e8e8ed] shadow-[0_2px_12px_rgba(0,0,0,0.03)] overflow-hidden">
-        {/* Row 1: Document Tabs + Mode + Actions */}
-        <div className="px-3.5 py-2.5 border-b border-[#f0f0f5] flex flex-wrap items-center justify-between gap-2.5">
+      <div className="bg-white rounded-[16px] border border-[#e8e8ed] shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+        {/* Row 1: Sticky Document Tabs + Mode + Actions */}
+        <div className="sticky top-[56px] sm:top-[62px] z-20 bg-white/95 backdrop-blur-md rounded-t-[16px] px-3.5 py-2.5 border-b border-[#f0f0f5] flex flex-wrap items-center justify-between gap-2.5">
           {/* Overleaf-style File Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 flex-1 no-scrollbar">
             {adminDocs.length === 0 ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#f5f5f7] text-[12.5px] font-medium text-[#1d1d1f]">
+              <span className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#f5f5f7] text-[12.5px] font-medium text-[#1d1d1f]">
                 <FileText className="w-3.5 h-3.5 text-[#0071e3]" />
                 {draftTitle}
               </span>
@@ -786,7 +786,7 @@ export function RequirementStudio({
                 return (
                   <div
                     key={doc.id}
-                    className={`group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[12.5px] transition-colors ${
+                    className={`shrink-0 group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[12.5px] transition-colors ${
                       isActive
                         ? "bg-[#f0f7ff] text-[#0071e3] font-medium border border-[#0071e3]/20"
                         : "text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
@@ -797,8 +797,8 @@ export function RequirementStudio({
                       onClick={() => setSelectedDocId(doc.id)}
                       className="inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span className="max-w-[140px] truncate">{doc.title}</span>
+                      <FileText className="w-3.5 h-3.5 shrink-0" />
+                      <span className="max-w-[160px] truncate">{doc.title}</span>
                     </button>
                     {adminDocs.length > 1 && (
                       <button
@@ -810,7 +810,7 @@ export function RequirementStudio({
                             setSelectedDocId(next?.id ?? null);
                           }
                         }}
-                        className="opacity-0 group-hover:opacity-100 hover:text-[#ff3b30] ml-0.5 cursor-pointer"
+                        className={`${isActive ? "opacity-70" : "opacity-0 group-hover:opacity-100"} hover:opacity-100 hover:text-[#ff3b30] ml-0.5 cursor-pointer`}
                         title="Delete document"
                       >
                         <Trash2 className="w-3 h-3" />
@@ -823,7 +823,7 @@ export function RequirementStudio({
             <button
               type="button"
               onClick={createNewDoc}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] text-[12px] text-[#6e6e73] hover:text-[#0071e3] hover:bg-[#f5f5f7] transition-colors cursor-pointer"
+              className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] text-[12px] text-[#6e6e73] hover:text-[#0071e3] hover:bg-[#f5f5f7] transition-colors cursor-pointer"
               title="New Document"
             >
               <FilePlus2 className="w-3.5 h-3.5" />
@@ -967,9 +967,9 @@ export function RequirementStudio({
             </div>
           )}
 
-          {/* Live A4 Paper Preview */}
+          {/* Live A4 Paper Preview (Full Natural Scroll) */}
           {mode === "preview" && (
-            <div className="bg-[#f5f5f7] p-2.5 sm:p-6 overflow-y-auto max-h-[680px]">
+            <div className="bg-[#f5f5f7] rounded-b-[16px] p-2.5 sm:p-6">
               <div className="max-w-[780px] mx-auto">
                 <CompiledDocument
                   title={currentTitle}

@@ -22,6 +22,7 @@ import {
   StatusPill,
   inputClass,
 } from "@/components/admin/ApplePrimitives";
+import { CompiledDocument } from "@/components/admin/RequirementStudio";
 import {
   Activity,
   ArrowLeft,
@@ -126,6 +127,7 @@ export function DeveloperPortal({
   // Project workspace state
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [projectTab, setProjectTab] = useState<DevProjectTab>("sprint");
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [onlyMyProjectTasks, setOnlyMyProjectTasks] = useState(false);
 
   // Tasks filter state
@@ -672,7 +674,7 @@ export function DeveloperPortal({
                     onChange={setProjectTab}
                     tabs={[
                       { id: "sprint", label: "Sprint & Tasks" },
-                      { id: "requirements", label: "Requirements" },
+                      { id: "requirements", label: "Documents" },
                       { id: "resources", label: "Resources" },
                       { id: "vault", label: "Secret Vault" },
                       { id: "activity", label: "Activity" },
@@ -826,84 +828,119 @@ export function DeveloperPortal({
                   );
                 })()}
 
-                {/* Requirements Tab */}
+                {/* Documents Tab */}
                 {projectTab === "requirements" && (() => {
                   const pReqs = requirements.filter(
                     (r) => r.projectId === selectedProject.id
+                  );
+                  const projClient = clients.find(
+                    (c) => c.id === selectedProject.clientId
                   );
                   if (pReqs.length === 0) {
                     return (
                       <EmptyState
                         icon={<FileText className="w-5 h-5" />}
-                        title="No requirements published yet"
-                        description="Approved specs, architecture flows, and client requests for this project will appear here."
+                        title="No documents published yet"
+                        description="Approved specs, architecture flows, and project documents will appear here."
                       />
                     );
                   }
+                  const activeReq =
+                    pReqs.find((r) => r.id === selectedDocId) || pReqs[0];
                   return (
                     <div className="space-y-4">
-                      {pReqs.map((req) => (
-                        <AppleCard
-                          key={req.id}
-                          title={req.title}
-                          icon={
-                            req.blockType === "flow" ? (
-                              <GitFork className="w-5 h-5" />
-                            ) : req.blockType === "code" ? (
-                              <Code2 className="w-5 h-5" />
-                            ) : req.blockType === "image" ? (
-                              <ImageIcon className="w-5 h-5" />
-                            ) : (
-                              <FileText className="w-5 h-5" />
-                            )
-                          }
-                          badge={
-                            <div className="flex flex-wrap gap-1.5">
-                              <StatusPill
-                                label={req.status}
-                                tone={statusTone(req.status)}
-                              />
-                              <StatusPill label={req.version} tone="neutral" />
-                              <StatusPill label={req.source} tone="neutral" />
-                            </div>
-                          }
-                        >
-                          {req.blockType === "code" ? (
-                            <pre className="rounded-[12px] bg-[#1d1d1f] text-[#f5f5f7] p-4 text-[12.5px] overflow-x-auto font-mono">
-                              <code>{req.content}</code>
-                            </pre>
-                          ) : req.blockType === "image" ? (
-                            <img
-                              src={req.content}
-                              alt={req.title}
-                              className="max-h-[320px] rounded-[12px] border border-[#e8e8ed] object-contain"
-                            />
-                          ) : req.blockType === "flow" ? (
-                            <div className="flex flex-wrap items-center gap-2 rounded-[12px] bg-[#f5f5f7] p-3.5 text-[12.5px]">
-                              {req.content
-                                .split(/\s*(?:-->|->|=>|→)\s*/)
-                                .filter(Boolean)
-                                .map((step, idx, arr) => (
-                                  <React.Fragment key={idx}>
-                                    <span className="px-3 py-1 rounded-lg bg-white border border-[#e8e8ed] font-medium text-[#1d1d1f]">
-                                      {step}
-                                    </span>
-                                    {idx < arr.length - 1 && (
-                                      <span className="text-[#0071e3] font-semibold">→</span>
-                                    )}
-                                  </React.Fragment>
-                                ))}
-                            </div>
+                      {pReqs.length > 1 && (
+                        <div className="sticky top-[56px] sm:top-[62px] z-20 bg-white/95 backdrop-blur-md rounded-[14px] border border-[#e8e8ed] p-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+                          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                            {pReqs.map((doc) => {
+                              const isActive = doc.id === activeReq.id;
+                              return (
+                                <button
+                                  key={doc.id}
+                                  type="button"
+                                  onClick={() => setSelectedDocId(doc.id)}
+                                  className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[12.5px] transition-all cursor-pointer ${
+                                    isActive
+                                      ? "bg-[#f0f7ff] text-[#0071e3] font-semibold border border-[#0071e3]/20"
+                                      : "text-[#6e6e73] hover:bg-[#f5f5f7] hover:text-[#1d1d1f]"
+                                  }`}
+                                >
+                                  <FileText className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="max-w-[180px] truncate">{doc.title}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      <AppleCard
+                        key={activeReq.id}
+                        title={activeReq.title}
+                        icon={
+                          activeReq.blockType === "flow" ? (
+                            <GitFork className="w-5 h-5" />
+                          ) : activeReq.blockType === "code" ? (
+                            <Code2 className="w-5 h-5" />
+                          ) : activeReq.blockType === "image" ? (
+                            <ImageIcon className="w-5 h-5" />
                           ) : (
-                            <p className="text-[13.5px] text-[#1d1d1f] whitespace-pre-wrap leading-relaxed">
-                              {req.content}
-                            </p>
-                          )}
-                          <p className="mt-2.5 text-[11.5px] text-[#6e6e73]">
-                            Updated {req.updatedAt}
-                          </p>
-                        </AppleCard>
-                      ))}
+                            <FileText className="w-5 h-5" />
+                          )
+                        }
+                        badge={
+                          <div className="flex flex-wrap gap-1.5">
+                            <StatusPill
+                              label={activeReq.status}
+                              tone={statusTone(activeReq.status)}
+                            />
+                            <StatusPill label={activeReq.version} tone="neutral" />
+                            <StatusPill label={activeReq.source} tone="neutral" />
+                          </div>
+                        }
+                      >
+                        {activeReq.blockType === "code" ? (
+                          <pre className="rounded-[12px] bg-[#1d1d1f] text-[#f5f5f7] p-4 text-[12.5px] overflow-x-auto font-mono">
+                            <code>{activeReq.content}</code>
+                          </pre>
+                        ) : activeReq.blockType === "image" ? (
+                          <img
+                            src={activeReq.content}
+                            alt={activeReq.title}
+                            className="max-h-[480px] rounded-[12px] border border-[#e8e8ed] object-contain"
+                          />
+                        ) : activeReq.blockType === "flow" ? (
+                          <div className="flex flex-wrap items-center gap-2 rounded-[12px] bg-[#f5f5f7] p-3.5 text-[12.5px]">
+                            {activeReq.content
+                              .split(/\s*(?:-->|->|=>|→)\s*/)
+                              .filter(Boolean)
+                              .map((step, idx, arr) => (
+                                <React.Fragment key={idx}>
+                                  <span className="px-3 py-1 rounded-lg bg-white border border-[#e8e8ed] font-medium text-[#1d1d1f]">
+                                    {step}
+                                  </span>
+                                  {idx < arr.length - 1 && (
+                                    <span className="text-[#0071e3] font-semibold">→</span>
+                                  )}
+                                </React.Fragment>
+                              ))}
+                          </div>
+                        ) : (
+                          <div className="mt-1">
+                            <CompiledDocument
+                              title={activeReq.title}
+                              content={activeReq.content}
+                              projectName={selectedProject.name}
+                              clientCompany={projClient?.company || "Strucureo"}
+                              version={activeReq.version}
+                              updatedAt={activeReq.updatedAt}
+                            />
+                          </div>
+                        )}
+                        <p className="mt-2.5 text-[11.5px] text-[#6e6e73]">
+                          Updated {activeReq.updatedAt}
+                        </p>
+                      </AppleCard>
                     </div>
                   );
                 })()}
